@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   LayoutDashboard,
@@ -16,45 +16,36 @@ import {
   Clock,
   Calendar,
   TrendingUp,
-  TrendingDown,
-  DollarSign,
-  PieChart as PieChartIcon,
-  Plus,
-  Search,
-  Filter,
-  Download,
-  CheckCircle2,
-  AlertCircle,
-  FileText,
-  ArrowUpRight,
-  ArrowDownRight,
-  Shield,
-  Sparkles,
-  Upload,
-  Image as ImageIcon,
-  Eye,
-  EyeOff,
-  Lock,
-  Mail,
-  Building2,
-  Phone,
-  Edit3,
-  Save,
-  ChevronRight,
-  Layers,
-  Landmark,
-  BarChart3,
-  Briefcase,
   Cpu,
   Globe,
   RefreshCw,
+  AlertCircle,
+  ArrowDownRight,
+  ArrowUpRight,
+  BarChart3,
+  ChevronRight,
+  CheckCircle2,
+  DollarSign,
+  Download,
+  Eye,
+  EyeOff,
+  Image as ImageIcon,
+  Landmark,
+  Layers,
+  Lock,
+  Mail,
+  PieChart as PieChartIcon,
+  Plus,
+  Save,
+  Search,
+  Shield,
+  Sparkles,
+  Upload,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
   AreaChart,
   Area,
-  BarChart,
-  Bar,
   PieChart,
   Pie,
   Cell,
@@ -1515,7 +1506,7 @@ function DashboardView({
                   ))}
                 </Pie>
                 <Tooltip
-                  formatter={(value: number) => formatRupiah(value)}
+                  formatter={(value: any) => formatRupiah(value)}
                   contentStyle={{
                     backgroundColor: isDark ? '#18181b' : '#ffffff',
                     borderColor: isDark ? 'rgba(255,255,255,0.1)' : '#e4e4e7',
@@ -2228,7 +2219,7 @@ function ProfilView({ isDark, cardCls, subtleText, inputCls, accentTheme, profil
         <p className={`text-sm ${subtleText}`}>Kelola identitas akun, jabatan, dan informasi kontak dinas Anda.</p>
       </div>
 
-      <div className={`p-6 rounded-2xl ${cardCls} flex flex-col sm:flex-row items-center gap-5`}>
+      <div className={`p-6 rounded-2xl ${cardCls} ${isDark ? 'border-zinc-800/80' : 'border-zinc-200/80'} flex flex-col sm:flex-row items-center gap-5`}>
         <div
           className="w-20 h-20 rounded-2xl flex items-center justify-center text-2xl font-bold text-white shadow-xl shrink-0"
           style={{ backgroundColor: accentTheme.hex }}
