@@ -474,6 +474,7 @@ export default function App() {
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
   const [showLogoQuickModal, setShowLogoQuickModal] = useState<boolean>(false);
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState<boolean>(false);
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'info' } | null>(
     null
   );
@@ -508,6 +509,17 @@ export default function App() {
     const timer = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(timer);
   }, []);
+
+  useEffect(() => {
+    if (!showLogoutConfirm) return;
+
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setShowLogoutConfirm(false);
+    };
+
+    window.addEventListener('keydown', handleEscape);
+    return () => window.removeEventListener('keydown', handleEscape);
+  }, [showLogoutConfirm]);
 
   // Effect: Simpan konfigurasi ke localStorage
   useEffect(() => {
@@ -606,6 +618,11 @@ export default function App() {
 
   // Handler Logout
   const handleLogout = () => {
+    setShowLogoutConfirm(true);
+  };
+
+  const confirmLogout = () => {
+    setShowLogoutConfirm(false);
     setIsAuthenticated(false);
     setMobileMenuOpen(false);
     showToast('Anda telah keluar dari sesi SIPAB Terpadu.', 'info');
@@ -1296,6 +1313,70 @@ export default function App() {
           </AnimatePresence>
         </main>
       </div>
+
+      {/* KONFIRMASI KELUAR */}
+      <AnimatePresence>
+        {showLogoutConfirm && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[110] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+            onClick={() => setShowLogoutConfirm(false)}
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.94, y: 12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.94, y: 12 }}
+              transition={{ duration: 0.18 }}
+              role="alertdialog"
+              aria-modal="true"
+              aria-labelledby="logout-confirm-title"
+              aria-describedby="logout-confirm-description"
+              onClick={(event) => event.stopPropagation()}
+              className={`w-full max-w-sm rounded-3xl border p-6 shadow-2xl ${
+                isDark
+                  ? 'border-white/10 bg-zinc-900 text-white'
+                  : 'border-zinc-200 bg-white text-zinc-900'
+              }`}
+            >
+              <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-rose-500/10 text-rose-500">
+                <LogOut className="h-6 w-6" />
+              </div>
+              <h2 id="logout-confirm-title" className="text-center text-lg font-semibold">
+                Yakin Anda Keluar?
+              </h2>
+              <p
+                id="logout-confirm-description"
+                className={`mt-2 text-center text-sm leading-relaxed ${subtleText}`}
+              >
+                Anda akan keluar dari sesi SIPAB Terpadu.
+              </p>
+              <div className="mt-6 grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  autoFocus
+                  onClick={() => setShowLogoutConfirm(false)}
+                  className={`rounded-xl border px-4 py-2.5 text-sm font-medium transition-colors ${
+                    isDark
+                      ? 'border-white/10 text-zinc-300 hover:bg-white/5'
+                      : 'border-zinc-200 text-zinc-700 hover:bg-zinc-100'
+                  }`}
+                >
+                  Tidak
+                </button>
+                <button
+                  type="button"
+                  onClick={confirmLogout}
+                  className="rounded-xl bg-rose-500 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-rose-500/20 transition-colors hover:bg-rose-600"
+                >
+                  Ya, Keluar
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* TOAST NOTIFICATION */}
       <AnimatePresence>
