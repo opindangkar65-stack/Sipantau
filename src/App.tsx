@@ -6,6 +6,8 @@ import {
   Wallet,
   BookOpen,
   User,
+  Users,
+  UserPlus,
   Settings,
   LogOut,
   Menu,
@@ -60,7 +62,14 @@ import {
 // TIPE DATA & KONSTANTA
 // ============================================================================
 
-type PageKey = 'dashboard' | 'perencanaan' | 'anggaran' | 'pembukuan' | 'profil' | 'pengaturan';
+type PageKey =
+  | 'dashboard'
+  | 'perencanaan'
+  | 'anggaran'
+  | 'pembukuan'
+  | 'pegawai'
+  | 'profil'
+  | 'pengaturan';
 type AccentKey = 'indigo' | 'emerald' | 'blue' | 'violet';
 
 interface BrandingConfig {
@@ -111,6 +120,112 @@ interface TransactionItem {
   amount: number;
   status: 'Terverifikasi' | 'Menunggu';
 }
+
+interface Employee {
+  id: string;
+  name: string;
+  nip: string;
+  pangkat: string;
+  golongan: string;
+  unitKerja: string;
+  jabatan: string;
+  unitOrganisasi: string;
+  tingkatPerjalananDinas: string;
+}
+
+type EmployeeFormData = Omit<Employee, 'id'>;
+
+const EMPLOYEE_ORGANIZATION = 'Satuan Polisi Pamong Praja Provinsi Kalimantan Timur';
+
+const EMPLOYEE_RANKS = [
+  'Juru Muda',
+  'Juru Muda Tingkat I',
+  'Juru',
+  'Juru Tingkat I',
+  'Pengatur Muda',
+  'Pengatur Muda Tingkat I',
+  'Pengatur',
+  'Pengatur Tingkat I',
+  'Penata Muda',
+  'Penata Muda Tingkat I',
+  'Penata',
+  'Penata Tingkat I',
+  'Pembina',
+  'Pembina Tingkat I',
+  'Pembina Utama Muda',
+  'Pembina Utama Madya',
+  'Pembina Utama',
+];
+
+const EMPLOYEE_CLASSES = [
+  'I/a',
+  'I/b',
+  'I/c',
+  'I/d',
+  'II/a',
+  'II/b',
+  'II/c',
+  'II/d',
+  'III/a',
+  'III/b',
+  'III/c',
+  'III/d',
+  'IV/a',
+  'IV/b',
+  'IV/c',
+  'IV/d',
+  'IV/e',
+  ...Array.from({ length: 11 }, (_, index) => `PPPK Golongan ${['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'][index]}`),
+];
+
+const EMPLOYEE_TRAVEL_LEVELS = [
+  'Tingkat A (Eselon I/Golongan IV/e - IV/d)',
+  'Tingkat B (Eselon II/Golongan IV/c - IV/a)',
+  'Tingkat C (Eselon III/Golongan III/d - III/c)',
+  'Tingkat D (Eselon IV/Golongan III/b - III/a)',
+  'Tingkat E (Golongan II dan I)',
+  'Tingkat F (PPPK)',
+];
+
+const EMPLOYEE_RANK_GUIDE = [
+  {
+    group: 'Golongan I (Juru)',
+    items: [
+      ['I/a', 'Juru Muda'],
+      ['I/b', 'Juru Muda Tingkat I'],
+      ['I/c', 'Juru'],
+      ['I/d', 'Juru Tingkat I'],
+    ],
+  },
+  {
+    group: 'Golongan II (Pengatur)',
+    items: [
+      ['II/a', 'Pengatur Muda'],
+      ['II/b', 'Pengatur Muda Tingkat I'],
+      ['II/c', 'Pengatur'],
+      ['II/d', 'Pengatur Tingkat I'],
+    ],
+  },
+  {
+    group: 'Golongan III (Penata)',
+    items: [
+      ['III/a', 'Penata Muda'],
+      ['III/b', 'Penata Muda Tingkat I'],
+      ['III/c', 'Penata'],
+      ['III/d', 'Penata Tingkat I'],
+    ],
+  },
+  {
+    group: 'Golongan IV (Pembina)',
+    items: [
+      ['IV/a', 'Pembina'],
+      ['IV/b', 'Pembina Tingkat I'],
+      ['IV/c', 'Pembina Utama Muda'],
+      ['IV/d', 'Pembina Utama Madya'],
+      ['IV/e', 'Pembina Utama'],
+    ],
+  },
+];
 
 // Konfigurasi warna aksen
 const ACCENT_THEMES: Record<
@@ -483,6 +598,7 @@ export default function App() {
   const [programs, setPrograms] = useState<ProgramItem[]>(INITIAL_PROGRAMS);
   const [budgets, setBudgets] = useState<BudgetItem[]>(INITIAL_BUDGETS);
   const [transactions, setTransactions] = useState<TransactionItem[]>(INITIAL_TRANSACTIONS);
+  const [employees, setEmployees] = useState<Employee[]>([]);
 
   // Jam & Tanggal Real-Time
   const [now, setNow] = useState<Date>(new Date());
@@ -689,6 +805,7 @@ export default function App() {
     { key: 'perencanaan', label: 'Perencanaan', icon: Target, desc: 'Renja & Program' },
     { key: 'anggaran', label: 'Anggaran', icon: Wallet, desc: 'Pagu & Realisasi' },
     { key: 'pembukuan', label: 'Pembukuan', icon: BookOpen, desc: 'Buku Kas & Jurnal' },
+    { key: 'pegawai', label: 'Daftar Nama Pegawai', icon: Users, desc: 'Data Kepegawaian' },
     { key: 'profil', label: 'Profil', icon: User, desc: 'Data Pengguna' },
     { key: 'pengaturan', label: 'Pengaturan Akun', icon: Settings, desc: 'Logo, Tema & Keamanan' },
   ];
@@ -1280,6 +1397,19 @@ export default function App() {
                 />
               )}
 
+              {activePage === 'pegawai' && (
+                <DaftarPegawaiView
+                  isDark={isDark}
+                  cardCls={cardCls}
+                  subtleText={subtleText}
+                  inputCls={inputCls}
+                  accentTheme={accentTheme}
+                  employees={employees}
+                  setEmployees={setEmployees}
+                  showToast={showToast}
+                />
+              )}
+
               {activePage === 'profil' && (
                 <ProfilView
                   isDark={isDark}
@@ -1702,6 +1832,427 @@ function DashboardView({
 // ============================================================================
 // SUB-KOMPONEN 2: MODUL PERENCANAAN (RENJA)
 // ============================================================================
+function DaftarPegawaiView({
+  isDark,
+  cardCls,
+  subtleText,
+  inputCls,
+  accentTheme,
+  employees,
+  setEmployees,
+  showToast,
+}: {
+  isDark: boolean;
+  cardCls: string;
+  subtleText: string;
+  inputCls: string;
+  accentTheme: (typeof ACCENT_THEMES)[AccentKey];
+  employees: Employee[];
+  setEmployees: React.Dispatch<React.SetStateAction<Employee[]>>;
+  showToast: (message: string, type?: 'success' | 'info') => void;
+}) {
+  const [showForm, setShowForm] = useState(false);
+  const [search, setSearch] = useState('');
+  const [form, setForm] = useState<EmployeeFormData>({
+    name: '',
+    nip: '',
+    pangkat: '',
+    golongan: '',
+    unitKerja: '',
+    jabatan: '',
+    unitOrganisasi: EMPLOYEE_ORGANIZATION,
+    tingkatPerjalananDinas: '',
+  });
+
+  useEffect(() => {
+    if (!showForm) return;
+
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setShowForm(false);
+    };
+
+    window.addEventListener('keydown', handleEscape);
+    return () => window.removeEventListener('keydown', handleEscape);
+  }, [showForm]);
+
+  const filteredEmployees = employees.filter((employee) =>
+    [
+      employee.name,
+      employee.nip,
+      employee.pangkat,
+      employee.golongan,
+      employee.unitKerja,
+      employee.jabatan,
+    ].some((value) => value.toLowerCase().includes(search.trim().toLowerCase()))
+  );
+
+  const handleAddEmployee = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const normalizedNip = form.nip.trim().replace(/\s/g, '');
+    if (
+      employees.some(
+        (employee) => employee.nip.trim().replace(/\s/g, '') === normalizedNip
+      )
+    ) {
+      showToast('NIP tersebut sudah terdaftar.', 'info');
+      return;
+    }
+
+    const newEmployee: Employee = {
+      ...form,
+      id: `PEG-${Date.now()}`,
+      name: form.name.trim(),
+      nip: form.nip.trim(),
+      unitKerja: form.unitKerja.trim(),
+      jabatan: form.jabatan.trim(),
+    };
+    setEmployees((currentEmployees) => [newEmployee, ...currentEmployees]);
+    setForm({
+      name: '',
+      nip: '',
+      pangkat: '',
+      golongan: '',
+      unitKerja: '',
+      jabatan: '',
+      unitOrganisasi: EMPLOYEE_ORGANIZATION,
+      tingkatPerjalananDinas: '',
+    });
+    setShowForm(false);
+    showToast('Data pegawai berhasil ditambahkan.');
+  };
+
+  const fieldLabel = `mb-1.5 block text-xs font-medium ${isDark ? 'text-zinc-300' : 'text-zinc-700'}`;
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <div className="mb-1 flex items-center gap-2">
+            <Users className="h-5 w-5" style={{ color: accentTheme.hexLight }} />
+            <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Daftar Nama Pegawai</h1>
+          </div>
+          <p className={`text-sm ${subtleText}`}>
+            Kelola data pegawai dan tingkat perjalanan dinas dalam satu daftar.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setShowForm(true)}
+          className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-white shadow-lg transition-all hover:-translate-y-0.5 ${accentTheme.primary} ${accentTheme.primaryHover}`}
+        >
+          <UserPlus className="h-4 w-4" />
+          Tambah Pegawai
+        </button>
+      </div>
+
+      <section className={`overflow-hidden rounded-2xl ${cardCls}`}>
+        <div className="flex flex-col gap-3 border-b border-inherit p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="font-semibold">Data Pegawai</h2>
+            <p className={`mt-0.5 text-xs ${subtleText}`}>
+              {employees.length} pegawai terdaftar
+            </p>
+          </div>
+          <label className="relative block w-full sm:max-w-xs">
+            <Search className={`absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 ${subtleText}`} />
+            <input
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Cari nama, NIP, unit kerja..."
+              aria-label="Cari pegawai"
+              className={`w-full rounded-xl py-2 pl-9 pr-3 text-sm outline-none transition-colors ${inputCls}`}
+            />
+          </label>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[850px] border-collapse text-left">
+            <thead>
+              <tr
+                className={`border-b text-xs ${
+                  isDark ? 'border-white/10 text-zinc-400' : 'border-zinc-200 text-zinc-500'
+                }`}
+              >
+                <th className="px-4 py-3.5 font-medium">Nama / NIP</th>
+                <th className="px-4 py-3.5 font-medium">Pangkat / Golongan</th>
+                <th className="px-4 py-3.5 font-medium">Unit Kerja / Jabatan</th>
+                <th className="px-4 py-3.5 font-medium">Unit Organisasi</th>
+                <th className="px-4 py-3.5 font-medium">Tingkat Perjalanan Dinas</th>
+              </tr>
+            </thead>
+            <tbody className={`divide-y text-sm ${isDark ? 'divide-white/5' : 'divide-zinc-100'}`}>
+              <AnimatePresence mode="popLayout" initial={false}>
+                {filteredEmployees.map((employee) => (
+                  <motion.tr
+                    key={employee.id}
+                    layout
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -6 }}
+                    transition={{ duration: 0.2, ease: 'easeOut' }}
+                    className={isDark ? 'hover:bg-white/[0.025]' : 'hover:bg-zinc-50'}
+                  >
+                    <td className="px-4 py-4">
+                      <div className="font-medium">{employee.name}</div>
+                      <div className={`mt-1 font-mono text-xs ${subtleText}`}>{employee.nip}</div>
+                    </td>
+                    <td className="px-4 py-4">
+                      <div>{employee.pangkat}</div>
+                      <span className="mt-1 inline-flex rounded-full bg-indigo-500/10 px-2 py-0.5 text-xs font-medium text-indigo-400">
+                        {employee.golongan}
+                      </span>
+                    </td>
+                    <td className="px-4 py-4">
+                      <div>{employee.unitKerja}</div>
+                      <div className={`mt-1 text-xs ${subtleText}`}>{employee.jabatan}</div>
+                    </td>
+                    <td className={`max-w-[220px] whitespace-normal px-4 py-4 text-xs ${subtleText}`}>
+                      {employee.unitOrganisasi}
+                    </td>
+                    <td className="px-4 py-4">
+                      <span
+                        className={`inline-flex rounded-lg px-2.5 py-1 text-xs font-medium ${
+                          isDark
+                            ? 'bg-emerald-500/10 text-emerald-300'
+                            : 'bg-emerald-50 text-emerald-700'
+                        }`}
+                      >
+                        {employee.tingkatPerjalananDinas}
+                      </span>
+                    </td>
+                  </motion.tr>
+                ))}
+              </AnimatePresence>
+              {filteredEmployees.length === 0 && (
+                <tr>
+                  <td colSpan={5} className="px-4 py-12 text-center">
+                    <div
+                      className={`mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl ${
+                        isDark ? 'bg-white/5 text-zinc-400' : 'bg-zinc-100 text-zinc-500'
+                      }`}
+                    >
+                      <Users className="h-5 w-5" />
+                    </div>
+                    <p className="text-sm font-medium">
+                      {search ? 'Pegawai tidak ditemukan' : 'Belum ada data pegawai'}
+                    </p>
+                    <p className={`mt-1 text-xs ${subtleText}`}>
+                      {search
+                        ? 'Coba gunakan kata kunci pencarian yang lain.'
+                        : 'Pilih “Tambah Pegawai” untuk mengisi daftar.'}
+                    </p>
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className={`rounded-2xl p-5 sm:p-6 ${cardCls}`}>
+        <div className="mb-4">
+          <h2 className="font-semibold">Panduan Pangkat dan Golongan</h2>
+          <p className={`mt-1 text-xs ${subtleText}`}>
+            Referensi pasangan golongan dan pangkat untuk membantu pengisian data.
+          </p>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {EMPLOYEE_RANK_GUIDE.map((group) => (
+            <div
+              key={group.group}
+              className={`rounded-xl border p-4 ${
+                isDark ? 'border-white/10 bg-white/[0.025]' : 'border-zinc-200 bg-zinc-50'
+              }`}
+            >
+              <h3 className="mb-3 text-sm font-semibold">{group.group}</h3>
+              <dl className="space-y-2">
+                {group.items.map(([grade, rank]) => (
+                  <div key={grade} className="flex items-start justify-between gap-3 text-xs">
+                    <dt className={`font-mono ${subtleText}`}>{grade}</dt>
+                    <dd className="text-right">{rank}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <AnimatePresence>
+        {showForm && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[105] flex items-center justify-center overflow-y-auto bg-black/65 p-4 backdrop-blur-sm"
+            onClick={() => setShowForm(false)}
+          >
+            <motion.form
+              initial={{ opacity: 0, scale: 0.96, y: 12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 12 }}
+              transition={{ duration: 0.2, ease: 'easeOut' }}
+              onSubmit={handleAddEmployee}
+              onClick={(event) => event.stopPropagation()}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="add-employee-title"
+              className={`my-auto max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-2xl p-5 shadow-2xl sm:p-7 ${cardCls}`}
+            >
+              <div className="mb-6 flex items-start justify-between gap-4">
+                <div>
+                  <h2 id="add-employee-title" className="text-lg font-semibold">
+                    Tambah Pegawai
+                  </h2>
+                  <p className={`mt-1 text-xs ${subtleText}`}>
+                    Lengkapi informasi pegawai pada formulir berikut.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowForm(false)}
+                  aria-label="Tutup formulir"
+                  className="rounded-lg p-2 transition-colors hover:bg-zinc-500/10"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <label className="sm:col-span-2">
+                  <span className={fieldLabel}>Nama Lengkap dan Gelar</span>
+                  <input
+                    required
+                    autoFocus
+                    value={form.name}
+                    onChange={(event) => setForm({ ...form, name: event.target.value })}
+                    placeholder="Contoh: Andi Saputra, S.Sos."
+                    className={`w-full rounded-xl px-3.5 py-2.5 text-sm outline-none ${inputCls}`}
+                  />
+                </label>
+                <label>
+                  <span className={fieldLabel}>NIP</span>
+                  <input
+                    required
+                    value={form.nip}
+                    onChange={(event) => setForm({ ...form, nip: event.target.value })}
+                    placeholder="Masukkan NIP"
+                    className={`w-full rounded-xl px-3.5 py-2.5 text-sm outline-none ${inputCls}`}
+                  />
+                </label>
+                <label>
+                  <span className={fieldLabel}>Pangkat</span>
+                  <select
+                    required
+                    value={form.pangkat}
+                    onChange={(event) => setForm({ ...form, pangkat: event.target.value })}
+                    className={`w-full rounded-xl px-3.5 py-2.5 text-sm outline-none ${inputCls}`}
+                  >
+                    <option value="" disabled>
+                      Pilih pangkat
+                    </option>
+                    {EMPLOYEE_RANKS.map((rank) => (
+                      <option key={rank} value={rank}>
+                        {rank}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  <span className={fieldLabel}>Golongan</span>
+                  <select
+                    required
+                    value={form.golongan}
+                    onChange={(event) => setForm({ ...form, golongan: event.target.value })}
+                    className={`w-full rounded-xl px-3.5 py-2.5 text-sm outline-none ${inputCls}`}
+                  >
+                    <option value="" disabled>
+                      Pilih golongan
+                    </option>
+                    {EMPLOYEE_CLASSES.map((grade) => (
+                      <option key={grade} value={grade}>
+                        {grade}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  <span className={fieldLabel}>Unit Kerja (Bidang/Sekretariat)</span>
+                  <input
+                    required
+                    value={form.unitKerja}
+                    onChange={(event) => setForm({ ...form, unitKerja: event.target.value })}
+                    placeholder="Contoh: Bidang Ketertiban Umum"
+                    className={`w-full rounded-xl px-3.5 py-2.5 text-sm outline-none ${inputCls}`}
+                  />
+                </label>
+                <label>
+                  <span className={fieldLabel}>Jabatan</span>
+                  <input
+                    required
+                    value={form.jabatan}
+                    onChange={(event) => setForm({ ...form, jabatan: event.target.value })}
+                    placeholder="Masukkan jabatan"
+                    className={`w-full rounded-xl px-3.5 py-2.5 text-sm outline-none ${inputCls}`}
+                  />
+                </label>
+                <label className="sm:col-span-2">
+                  <span className={fieldLabel}>Unit Organisasi</span>
+                  <input
+                    readOnly
+                    value={EMPLOYEE_ORGANIZATION}
+                    className={`w-full cursor-not-allowed rounded-xl px-3.5 py-2.5 text-sm opacity-75 outline-none ${inputCls}`}
+                  />
+                </label>
+                <label className="sm:col-span-2">
+                  <span className={fieldLabel}>Tingkat Perjalanan Dinas</span>
+                  <select
+                    required
+                    value={form.tingkatPerjalananDinas}
+                    onChange={(event) =>
+                      setForm({ ...form, tingkatPerjalananDinas: event.target.value })
+                    }
+                    className={`w-full rounded-xl px-3.5 py-2.5 text-sm outline-none ${inputCls}`}
+                  >
+                    <option value="" disabled>
+                      Pilih tingkat perjalanan dinas
+                    </option>
+                    {EMPLOYEE_TRAVEL_LEVELS.map((level) => (
+                      <option key={level} value={level}>
+                        {level}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+
+              <div className="mt-6 flex justify-end gap-2 border-t border-inherit pt-4">
+                <button
+                  type="button"
+                  onClick={() => setShowForm(false)}
+                  className={`rounded-xl px-4 py-2.5 text-sm font-medium transition-colors ${
+                    isDark ? 'text-zinc-300 hover:bg-white/5' : 'text-zinc-600 hover:bg-zinc-100'
+                  }`}
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-white transition-all ${accentTheme.primary} ${accentTheme.primaryHover}`}
+                >
+                  <UserPlus className="h-4 w-4" />
+                  Simpan Pegawai
+                </button>
+              </div>
+            </motion.form>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
 function PerencanaanView({
   isDark,
   cardCls,
